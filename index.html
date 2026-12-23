@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QMS Voice Lab — Тест озвучки заказов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>QMS Voice Lab</h1>
+          <p class="subtitle">Стенд подбора гостеприимного голоса QSR • РФ и СНГ</p>
+        </div>
+      </div>
+
+      <div class="topbar-meta">
+        <span class="proto-badge yandex-ready" title="Голоса Yandex SpeechKit v3 и Сбер SaluteSpeech подходят для коммерческого использования в РФ и СНГ по договору.">
+          Яндекс v3 + Сбер Салют • 23 голоса × 47 WAV
+        </span>
+      </div>
+    </header>
+
+    <!-- VOICE SELECTOR PANEL -->
+    <section class="card voice-selector-card" aria-label="Выбор голоса">
+      <div class="voice-selector-head">
+        <div class="voice-head-left">
+          <h2>Выбор голоса</h2>
+          <div class="voice-filters" role="tablist" aria-label="Фильтр голосов">
+            <button type="button" class="filter-pill" data-filter="sber">Сбер Салют (3)</button>
+            <button type="button" class="filter-pill" data-filter="yandex">Яндекс QSR (8)</button>
+            <button type="button" class="filter-pill active" data-filter="commercial">Яндекс + Сбер (11)</button>
+            <button type="button" class="filter-pill" data-filter="top_ru">Прототип РФ (6)</button>
+            <button type="button" class="filter-pill" data-filter="all">Все (23)</button>
+          </div>
+        </div>
+        <div class="voice-head-right">
+          <button type="button" class="btn-compare" id="compareAllBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Сравнить все подряд</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="voice-cards-grid" id="voiceCardsGrid"></div>
+    </section>
+
+    <main class="main-grid">
+      <!-- LEFT: QMS DISPLAY & INPUT -->
+      <section class="card board-card">
+        <div class="board-screen" id="boardScreen">
+          <div class="board-header">
+            <span class="board-pill">
+              <span class="live-dot" id="liveDot"></span>
+              <span id="boardStatus">ГОТОВ К ВЫДАЧЕ</span>
+            </span>
+            <div class="board-tags-right">
+              <span class="board-voice-tag" id="activeVoiceBadge">Светлана</span>
+              <span class="board-rule-tag" id="ruleBadge">Формат XXXXX • схема 2 + 3</span>
+            </div>
+          </div>
+
+          <div class="board-order-display">
+            <span class="board-label">ЗАКАЗ</span>
+            <div class="board-number" id="boardNumber">Я12555</div>
+            <div class="board-spoken" id="boardSpoken">Заказ Я — двенадцать, пятьсот пятьдесят пять — готов</div>
+          </div>
+
+          <div class="visualizer-wrap" aria-hidden="true">
+            <div class="eq-bars" id="eqBars">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+
+        <form class="order-form" id="orderForm" autocomplete="off">
+          <div class="input-row">
+            <button type="button" class="ya-toggle" id="yaToggle" aria-pressed="true" title="Добавить или убрать префикс «Я»">
+              Я
+            </button>
+            <div class="input-wrap">
+              <input
+                type="text"
+                id="orderInput"
+                value="Я12555"
+                placeholder="100–99999 или Я12555"
+                maxlength="6"
+                inputmode="text"
+                aria-label="Номер заказа"
+              />
+              <button type="button" class="clear-btn" id="clearBtn" title="Очистить" aria-label="Очистить">×</button>
+            </div>
+            <button type="submit" class="btn-primary" id="playBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <span>Озвучить</span>
+            </button>
+          </div>
+
+          <div class="form-feedback" id="formFeedback" role="alert"></div>
+
+          <div class="quick-actions">
+            <button type="button" class="btn-ghost" id="randomBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+              Случайный номер
+            </button>
+            <button type="button" class="btn-ghost" id="downloadBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Скачать WAV
+            </button>
+            <span class="duration-chip" id="durationChip">Длительность: —</span>
+          </div>
+        </form>
+
+        <!-- TOKEN TIMELINE -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Цепочка склейки сэмплов</h2>
+            <span class="hint">Нажмите на любой фрагмент, чтобы послушать его отдельно</span>
+          </div>
+          <div class="timeline" id="timeline"></div>
+        </div>
+
+        <!-- PRESETS -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Контрольные кейсы из ТЗ</h2>
+            <span class="hint">1 клик — воспроизведение</span>
+          </div>
+          <div class="presets-groups" id="presetsContainer"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ACOUSTIC TUNING & HISTORY -->
+      <aside class="side-col">
+        <section class="card">
+          <div class="section-head">
+            <h2>Настройки склейки и зала</h2>
+            <button type="button" class="link-reset" id="resetControlsBtn">Сбросить по ТЗ</button>
+          </div>
+
+          <div class="control-group">
+            <label class="toggle-row">
+              <span>
+                <strong>Слитный префикс «Заказ Я»</strong>
+                <small>Единый файл <code>prefix_zakaz_ya.wav</code> — мягкое «Я» без резкого «ЙА»</small>
+              </span>
+              <input type="checkbox" id="useMergedZakazYa" checked />
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label class="toggle-row">
+              <span>
+                <strong>Использовать сэмпл «ноль ноль»</strong>
+                <small>Единый файл <code>00.wav</code> для <code>1200</code> и <code>32005</code></small>
+              </span>
+              <input type="checkbox" id="useDoubleZero" checked />
+            </label>
+          </div>
+
+          <div class="control-group ambient-box">
+            <label class="toggle-row">
+              <span>
+                <strong>Шум зала QSR (симулятор)</strong>
+                <small>Проверка разборчивости в шумном ресторане</small>
+              </span>
+              <input type="checkbox" id="ambientToggle" />
+            </label>
+            <div class="slider-row compact">
+              <span>Уровень шума</span>
+              <input type="range" id="ambientLevel" min="5" max="60" value="22" />
+              <output id="ambientLevelVal">22%</output>
+            </div>
+          </div>
+
+          <div class="sliders">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Скорость речи</span>
+                <output id="rateVal">1.00×</output>
+              </div>
+              <input type="range" id="rateSlider" min="0.85" max="1.15" step="0.01" value="1.00" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Пауза «Заказ → Я»</span>
+                <output id="pauseZakazYaVal">120 мс</output>
+              </div>
+              <input type="range" id="pauseZakazYa" min="0" max="350" step="10" value="120" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Пауза после «Я»</span>
+                <output id="pauseAfterYaVal">220 мс</output>
+              </div>
+              <input type="range" id="pauseAfterYa" min="50" max="450" step="10" value="220" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Пауза между группами (2+2 / 2+3)</span>
+                <output id="pauseGroupVal">150 мс</output>
+              </div>
+              <input type="range" id="pauseGroup" min="30" max="400" step="10" value="150" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Микропауза между словами</span>
+                <output id="pauseWordVal">20 мс</output>
+              </div>
+              <input type="range" id="pauseWord" min="0" max="120" step="5" value="20" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>Пауза перед «готов»</span>
+                <output id="pauseGotovVal">200 мс</output>
+              </div>
+              <input type="range" id="pauseGotov" min="50" max="450" step="10" value="200" />
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Недавние вызовы</h2>
+            <span class="hint" id="cacheStatus">Загрузка сэмплов…</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty">Нажмите «Озвучить» или выберите голос выше</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- LEGAL & COMPLIANCE SECTION -->
+    <section class="card legal-card" id="legalSection" aria-label="Юридические риски и лицензирование">
+      <div class="legal-header">
+        <div>
+          <h2>Юридические риски и лицензирование для QSR (РФ и СНГ)</h2>
+          <p class="legal-sub">Сравнение коммерческих условий воспроизведения в залах ресторанов для Yandex SpeechKit и Сбер SaluteSpeech</p>
+        </div>
+        <span class="legal-pill">Важно перед продакшном</span>
+      </div>
+
+      <div class="legal-grid">
+        <article class="legal-box legal-ok">
+          <div class="legal-box-head">
+            <h3>Yandex SpeechKit v3 (Яндекс QSR)</h3>
+            <span class="risk-tag risk-low">Низкий риск • оптимум РФ/СНГ</span>
+          </div>
+          <ul class="legal-list">
+            <li><strong>Коммерческое использование:</strong> стандартные голоса (<code>marina</code>, <code>masha</code>, <code>dasha</code>, <code>lera</code>, <code>alena</code> и др.) разрешены для публичного воспроизведения в ресторанах и терминалах по оферте Yandex Cloud.</li>
+            <li><strong>Локальное кэширование 45 файлов:</strong> хранение и повторное проигрывание синтезированных WAV/MP3 на экранах QMS не запрещено офертой (не нужно обращаться к API на каждый заказ).</li>
+            <li><strong>География РФ и СНГ:</strong> официальные юрлица и закрывающие документы в РФ и Казахстане, минимальные трансграничные и санкционные ограничения.</li>
+            <li><strong>На что обратить внимание:</strong> боевой пакет нужно сгенерировать с <strong>корпоративного платёжного аккаунта юрлица/ИП</strong> (не с личного аккаунта физлица). Стандартные голоса не эксклюзивны — для уникального голоса сети нужен отдельный контракт Brand Voice.</li>
+          </ul>
+        </article>
+
+        <article class="legal-box legal-warn">
+          <div class="legal-box-head">
+            <h3>Сбер SaluteSpeech (GigaPlatform / Cloud.ru)</h3>
+            <span class="risk-tag risk-med">Средний риск • нужен B2B-договор</span>
+          </div>
+          <ul class="legal-list">
+            <li><strong>Ограничение ключа физлица:</strong> с конца ноября 2026 доступ в <em>GigaPlatform AI Studio</em> (<code>aisk_...</code>) предоставляется для физлиц (тест и разработка). Для сети QSR требуется корпоративный B2B-договор через платформу <strong>Cloud.ru</strong>.</li>
+            <li><strong>Кэширование на терминалах:</strong> условия бессрочного оффлайн-хранения сгенерированных сэмплов в B2B-оферте Cloud.ru / SaluteSpeech необходимо отдельно зафиксировать или проверить с юристом перед тиражированием.</li>
+            <li><strong>География РФ и СНГ:</strong> удобно для российских юрлиц; для работы через локальные юрлица и франчайзи в странах СНГ (Казахстан, Узбекистан, Армения и др.) требуется проверка комплаенса из-за санкционного статуса банковской группы.</li>
+            <li><strong>Итог по Сберу:</strong> для продакшна в РФ — перегенерировать 45 сэмплов с корпоративного аккаунта Cloud.ru; для сети с активным развитием в СНГ — предварительно согласовать с юристами.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="legal-checklist">
+        <div class="check-item">
+          <strong>РАО и ВОИС</strong>
+          <p>Голосовые объявления номеров («Заказ … готов») не являются музыкальным произведением и не требуют отчислений в РАО/ВОИС. Если позже добавите джингл/колокольчик — используйте только собственный или royalty-free сэмпл с коммерческой лицензией.</p>
+        </div>
+        <div class="check-item">
+          <strong>Прототипы — не в зал</strong>
+          <p>Голоса из вкладки <em>«Прототип РФ»</em> (<code>Edge Neural</code>, <code>Silero</code>, <code>Piper</code>) и мультиязычные варианты добавлены только для оценки темпа и склейки. Использовать их в публичных точках QSR без отдельной коммерческой лицензии нельзя.</p>
+        </div>
+        <div class="check-item">
+          <strong>Альтернатива с 0 рисков</strong>
+          <p>Запись тех же <strong>45 слов живым диктором</strong> (15 минут в студии по договору об отчуждении исключительных прав) полностью снимает зависимость от оферт облаков во всех странах РФ и СНГ навсегда.</p>
+        </div>
+      </div>
+
+      <p class="legal-disclaimer">Справка носит информационный характер для выбора технологии и не заменяет юридическую экспертизу актуальных редакций оферт Yandex Cloud и Cloud.ru перед промышленным запуском.</p>
+    </section>
+
+    <!-- ALL 46 SAMPLES BANK -->
+    <section class="card samples-card">
+      <details>
+        <summary class="samples-summary">
+          <div>
+            <h2>Банк всех 46 сэмплов активного голоса</h2>
+            <span class="hint">Кликните по любому слову, чтобы проверить чистоту записи и нарезки</span>
+          </div>
+          <span class="chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="samples-grid" id="samplesGrid"></div>
+      </details>
+    </section>
+  </div>
+
+  <script src="app.js?v=7"></script>
+</body>
+</html>
