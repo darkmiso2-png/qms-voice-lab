@@ -376,9 +376,23 @@ const DEFAULT_CFG = {
   useMergedZakazYa: true,
 };
 
+// Private Voting via Google Forms (write-only POST; results stay strictly in owner's private Google Sheet)
+const VOTE_CONFIG = {
+  actionUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfa5dFtKihPeAf5ynzPCrKgtuElrxSlEEQpdVh4h-qLZDFVMA/formResponse",
+  fields: {
+    voice: "entry.1919044733",
+    name: "entry.1027418487",
+    comment: "entry.1851334434",
+  },
+};
+
+const VOTE_STORAGE_KEY = "qms_voice_lab_vote_v1";
+
 // State
 let currentVoice = "sber_may";
 let voiceFilter = "commercial";
+let selectedVoteVoiceId = null;
+let submittedVote = loadSavedVote();
 let compareRunning = false;
 let compareAbort = false;
 let audioCtx = null;
@@ -412,6 +426,32 @@ const presetsContainer = $("presetsContainer");
 const historyList = $("historyList");
 const cacheStatus = $("cacheStatus");
 const samplesGrid = $("samplesGrid");
+const voteIdle = $("voteIdle");
+const voteForm = $("voteForm");
+const voteDone = $("voteDone");
+const voteChosenName = $("voteChosenName");
+const voteDoneName = $("voteDoneName");
+const voteUserName = $("voteUserName");
+const voteComment = $("voteComment");
+const voteSubmitBtn = $("voteSubmitBtn");
+const voteCancelBtn = $("voteCancelBtn");
+const voteChangeBtn = $("voteChangeBtn");
+
+function loadSavedVote() {
+  try {
+    const raw = localStorage.getItem(VOTE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalVote(data) {
+  try {
+    if (data) localStorage.setItem(VOTE_STORAGE_KEY, JSON.stringify(data));
+    else localStorage.removeItem(VOTE_STORAGE_KEY);
+  } catch {}
+}
 
 const controls = {
   rate: $("rateSlider"),
@@ -946,10 +986,14 @@ function renderVoiceCards() {
   voiceCardsGrid.innerHTML = "";
   const list = getFilteredVoices();
   list.forEach((v) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `voice-card${v.id === currentVoice ? " active" : ""}`;
-    btn.dataset.voice = v.id;
+    const isSubmitted = submittedVote && submittedVote.voiceId === v.id;
+    const isSelected = !submittedVote && selectedVoteVoiceId === v.id;
+
+    const card = document.createElement("div");
+    card.className = `voice-card${v.id === currentVoice ? " active" : ""}${isSubmitted ? " voted-pick" : ""}`;
+    card.dataset.voice = v.id;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
 
     const tags = [];
     if (v.yandex || v.sber) tags.push(`<span class="vc-tag native">Коммерческий</span>`);
@@ -957,7 +1001,10 @@ function renderVoiceCards() {
     if (v.offline) tags.push(`<span class="vc-tag offline">Оффлайн</span>`);
     tags.push(`<span class="vc-tag">${v.engine}</span>`);
 
-    btn.innerHTML = `
+    const voteBtnClass = isSubmitted ? "vc-vote-btn submitted" : isSelected ? "vc-vote-btn selected" : "vc-vote-btn";
+    const voteBtnText = isSubmitted ? "✓ Ваш голос" : isSelected ? "★ Выбран" : "☆ Выбрать лучшим";
+
+    card.innerHTML = `
       <div class="vc-top">
         <span class="vc-name"><span class="vc-dot"></span>${v.name}</span>
         <span class="vc-gender">${v.genderLabel}</span>
@@ -965,10 +1012,93 @@ function renderVoiceCards() {
       <div class="vc-role">${v.role}</div>
       <div class="vc-meta">${v.desc}</div>
       <div class="vc-badges">${tags.join("")}</div>
+      <button type="button" class="${voteBtnClass}" data-vote-id="${v.id}">${voteBtnText}</button>
     `;
-    btn.addEventListener("click", () => selectVoice(v.id, { play: true }));
-    voiceCardsGrid.appendChild(btn);
+
+    card.addEventListener("click", () => selectVoice(v.id, { play: true }));
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectVoice(v.id, { play: true });
+      }
+    });
+
+    const voteBtn = card.querySelector(".vc-vote-btn");
+    voteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pickVoiceForVote(v.id);
+    });
+
+    voiceCardsGrid.appendChild(card);
   });
+}
+
+function pickVoiceForVote(voiceId) {
+  if (submittedVote) {
+    submittedVote = null;
+    saveLocalVote(null);
+  }
+  selectedVoteVoiceId = selectedVoteVoiceId === voiceId ? null : voiceId;
+  renderVoiceCards();
+  renderVoteBar();
+}
+
+function renderVoteBar() {
+  if (submittedVote) {
+    voteIdle.classList.add("hidden");
+    voteForm.classList.add("hidden");
+    voteDone.classList.remove("hidden");
+    voteDoneName.textContent = submittedVote.label;
+    return;
+  }
+  if (selectedVoteVoiceId) {
+    const meta = getVoiceMeta(selectedVoteVoiceId);
+    voteIdle.classList.add("hidden");
+    voteDone.classList.add("hidden");
+    voteForm.classList.remove("hidden");
+    voteChosenName.textContent = `${meta.name} (${meta.engine})`;
+    return;
+  }
+  voteForm.classList.add("hidden");
+  voteDone.classList.add("hidden");
+  voteIdle.classList.remove("hidden");
+}
+
+async function submitVote(e) {
+  e.preventDefault();
+  if (!selectedVoteVoiceId) return;
+  const meta = getVoiceMeta(selectedVoteVoiceId);
+  const voiceLabel = `${meta.name} (${meta.engine})`;
+  const userName = voteUserName.value.trim();
+  const comment = voteComment.value.trim();
+
+  voteSubmitBtn.disabled = true;
+  voteSubmitBtn.textContent = "Отправка…";
+
+  try {
+    if (VOTE_CONFIG.actionUrl && VOTE_CONFIG.fields.voice) {
+      const params = new URLSearchParams();
+      params.append(VOTE_CONFIG.fields.voice, voiceLabel);
+      if (VOTE_CONFIG.fields.name) params.append(VOTE_CONFIG.fields.name, userName || "Аноним");
+      if (VOTE_CONFIG.fields.comment) params.append(VOTE_CONFIG.fields.comment, comment);
+      await fetch(VOTE_CONFIG.actionUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params.toString(),
+      });
+    }
+    submittedVote = { voiceId: meta.id, label: voiceLabel, at: Date.now() };
+    saveLocalVote(submittedVote);
+    selectedVoteVoiceId = null;
+    renderVoiceCards();
+    renderVoteBar();
+  } catch {
+    alert("Не удалось отправить голос. Попробуйте ещё раз.");
+  } finally {
+    voteSubmitBtn.disabled = false;
+    voteSubmitBtn.textContent = "Отправить голос";
+  }
 }
 
 function renderPreview() {
@@ -1166,9 +1296,26 @@ $("resetControlsBtn").addEventListener("click", () => {
   renderPreview();
 });
 
+// Voting listeners
+voteForm.addEventListener("submit", submitVote);
+voteCancelBtn.addEventListener("click", () => {
+  selectedVoteVoiceId = null;
+  renderVoiceCards();
+  renderVoteBar();
+});
+voteChangeBtn.addEventListener("click", () => {
+  const prevId = submittedVote ? submittedVote.voiceId : null;
+  submittedVote = null;
+  saveLocalVote(null);
+  selectedVoteVoiceId = prevId;
+  renderVoiceCards();
+  renderVoteBar();
+});
+
 // Init
 syncSliderOutputs();
 renderVoiceCards();
+renderVoteBar();
 renderPresets();
 renderSamplesBank();
 selectVoice(currentVoice, { play: false });

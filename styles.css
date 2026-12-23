@@ -197,19 +197,230 @@ html, body {
 }
 
 .voice-card {
-  appearance: none;
   text-align: left;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
   border-radius: 13px;
-  padding: 11px 12px;
+  padding: 11px 12px 10px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 5px;
   position: relative;
   transition: all 0.16s ease;
+}
+
+.voice-card.voted-pick {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.vc-vote-btn {
+  margin-top: 6px;
+  width: 100%;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.vc-vote-btn:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: var(--accent-soft);
+  color: #fde68a;
+}
+
+.vc-vote-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #fde68a;
+}
+
+.vc-vote-btn.submitted {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: var(--green-soft);
+  color: #86efac;
+}
+
+/* PRIVATE VOTING BAR */
+.vote-bar {
+  margin-top: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+}
+
+.vote-bar .hidden {
+  display: none !important;
+}
+
+.vote-bar-idle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.vote-bar-idle strong {
+  color: var(--text);
+}
+
+.vote-lock {
+  color: var(--accent);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.vote-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vote-chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.vote-chosen-label {
+  color: var(--muted);
+}
+
+.vote-chosen strong {
+  color: #fde68a;
+}
+
+.vote-inputs {
+  flex: 1;
+  min-width: 240px;
+  display: grid;
+  grid-template-columns: minmax(140px, 0.75fr) minmax(180px, 1.25fr);
+  gap: 8px;
+}
+
+.vote-inputs input {
+  height: 36px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 0 11px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.vote-inputs input:focus {
+  border-color: var(--accent);
+}
+
+.vote-inputs input::placeholder {
+  color: rgba(150, 160, 181, 0.55);
+}
+
+.vote-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-vote-submit {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #06180c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s ease;
+}
+
+.btn-vote-submit:hover {
+  filter: brightness(1.08);
+}
+
+.btn-vote-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-vote-cancel {
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-vote-cancel:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.vote-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #d6dce8;
+}
+
+.vote-done-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.vote-done strong {
+  color: #86efac;
+}
+
+.vote-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: #86efac;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .vote-inputs {
+    grid-template-columns: 1fr;
+  }
 }
 
 .voice-card:hover {
